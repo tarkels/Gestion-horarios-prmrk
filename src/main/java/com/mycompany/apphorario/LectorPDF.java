@@ -414,7 +414,7 @@ public class LectorPDF {
         String apellidosBuscadosNorm = normalizarTexto(emp.getApellidos()); 
         
         // 2. Eliminamos los espacios del apellido buscado para evitar fallos por saltos de línea de Tabula
-        // (Ej: "LOURIDO VILLA" pasará a "LOURIDOVILLA")
+        // (Ej: "MARTIN PEREZ" pasará a "MARTINPEREZ")
         String claveSolida = apellidosBuscadosNorm.replace(" ", "");
 
         for (Table tabla : tablas) {
@@ -433,7 +433,7 @@ public class LectorPDF {
                 // 4. Compactamos la línea entera quitándole también los espacios
                 String lineaCompacta = lineaNorm.replace(" ", "");
                 
-                // 5. Comprobamos si el apellido fusionado ("LOURIDOVILLA") está dentro de la línea compactada ("LOURIDOVILLAJUDIT...")
+                // 5. Comprobamos si el apellido fusionado ("MARTINPEREZ") está dentro de la línea compactada ("MARTINPEREZJOSE...")
                 if (lineaCompacta.contains(claveSolida)) {
                     return fila;
                 }

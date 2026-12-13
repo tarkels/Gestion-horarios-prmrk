@@ -225,11 +225,11 @@ public class DialogoTrabajador extends javax.swing.JDialog {
         btnCancelar.setText("Cancelar");
         btnCancelar.addActionListener(this::btnCancelarActionPerformed);
 
-        txtNombre.setHorizontalAlignment(javax.swing.JTextField.TRAILING);
+        txtNombre.setHorizontalAlignment(javax.swing.JTextField.CENTER);
 
-        txtApellidos.setHorizontalAlignment(javax.swing.JTextField.TRAILING);
+        txtApellidos.setHorizontalAlignment(javax.swing.JTextField.CENTER);
 
-        txtHorasAnuales.setHorizontalAlignment(javax.swing.JTextField.TRAILING);
+        txtHorasAnuales.setHorizontalAlignment(javax.swing.JTextField.CENTER);
 
         javax.swing.GroupLayout jPanel1Layout = new javax.swing.GroupLayout(jPanel1);
         jPanel1.setLayout(jPanel1Layout);

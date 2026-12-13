@@ -262,7 +262,7 @@ public class BaseDeDatos {
         public int diasVacaciones = 0;
 
         // Conservamos el acumulador existente.
-        // No representa el intervalo de nómina 23–22.
+        // No representa el intervalo de nómina 13–12.
         public double horasComplementarias = 0.0;
     }
 
@@ -720,7 +720,7 @@ public static java.util.List<RegistroTurno> obtenerTurnos(
 
     /**
      * Calcula las complementarias del periodo que contiene la fecha de
-     * referencia: desde el día 23 hasta el día 22.
+     * referencia: desde el día 13 hasta el día 12.
      */
     public static ResumenNomina calcularResumenNomina(
             int empleadoId, LocalDate fechaReferencia) {
@@ -735,20 +735,23 @@ public static java.util.List<RegistroTurno> obtenerTurnos(
                 fechaReferencia,
                 "La fecha de referencia no puede ser null."
         );
-
+        /**
+         * Calcula las complementarias del periodo que contiene la fecha de
+         * referencia: desde el día 13 del mes anterior hasta el día 12 del mes actual.
+         */
         LocalDate inicio;
         LocalDate fin;
 
-        if (fechaReferencia.getDayOfMonth() <= 22) {
+        if (fechaReferencia.getDayOfMonth() <= 12) {
             inicio = fechaReferencia.minusMonths(1)
-                    .withDayOfMonth(23);
+                    .withDayOfMonth(13);
 
-            fin = fechaReferencia.withDayOfMonth(22);
+            fin = fechaReferencia.withDayOfMonth(12);
         } else {
-            inicio = fechaReferencia.withDayOfMonth(23);
+            inicio = fechaReferencia.withDayOfMonth(13);
 
             fin = fechaReferencia.plusMonths(1)
-                    .withDayOfMonth(22);
+                    .withDayOfMonth(12);
         }
 
         String sql = "SELECT COALESCE("
@@ -799,8 +802,8 @@ public static java.util.List<RegistroTurno> obtenerTurnos(
     /**
      * Complementarias de nómina para la selección de año y mes.
      *
-     * Mes 1-12: del 23 anterior al 22 del mes elegido. Mes 0: del 23 de
-     * diciembre anterior al 22 de diciembre del año elegido. Año "Todos": todos
+     * Mes 1-12: del 13 anterior al 12 del mes elegido. Mes 0: del 13 de
+     * diciembre anterior al 12 de diciembre del año elegido. Año "Todos": todos
      * los registros disponibles.
      */
     public static ResumenNomina calcularResumenNomina(
@@ -837,15 +840,15 @@ public static java.util.List<RegistroTurno> obtenerTurnos(
             int anio = Integer.parseInt(anioFiltro);
 
             if (mesFiltro == 0) {
-                inicio = LocalDate.of(anio - 1, 12, 23);
-                fin = LocalDate.of(anio, 12, 22);
+                inicio = LocalDate.of(anio - 1, 12, 13);
+                fin = LocalDate.of(anio, 12, 12);
 
             } else {
                 java.time.YearMonth periodo
                         = java.time.YearMonth.of(anio, mesFiltro);
 
-                inicio = periodo.minusMonths(1).atDay(23);
-                fin = periodo.atDay(22);
+                inicio = periodo.minusMonths(1).atDay(13);
+                fin = periodo.atDay(12);
             }
         }
 

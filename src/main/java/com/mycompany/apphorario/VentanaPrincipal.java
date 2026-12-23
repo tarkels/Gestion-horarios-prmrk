@@ -1473,8 +1473,28 @@ public class VentanaPrincipal extends javax.swing.JFrame {
             System.err.println("No se pudo aplicar el tema: " + tema);
         }
     }
-    
-    
+
+//Serivicio de copias de seguridad  
+    private final ServicioCopiasSeguridad servicioCopias = new ServicioCopiasSeguridad(
+            java.nio.file.Path.of("primark_horarios.db"),
+            java.nio.file.Path.of("festivos.txt"),
+            java.nio.file.Path.of("copias"));
+
+    private static final class CopiaPreviaException extends Exception {
+
+        CopiaPreviaException(Throwable causa) {
+            super(causa);
+        }
+    }
+
+
+    public void refrescarTrasRestaurar() {
+        cargarDatosEmpleado();
+        cargarAniosEnFiltro();
+        cargarTurnosEnTabla();
+        actualizarPanelResumen();
+    }
+
     // Convierte el texto de una caja en hora. Vacío o "-" = sin hora
     private java.time.LocalTime leerHora(String texto) {
         String t = texto.trim();
@@ -1612,6 +1632,11 @@ public class VentanaPrincipal extends javax.swing.JFrame {
             protected ImportadorCorreo.Resultado doInBackground() throws Exception {
                 // Fuera del hilo de Swing: conexión, PDF y base de datos.
                 try {
+                    try {
+                        servicioCopias.crearCopia(ServicioCopiasSeguridad.TipoCopia.PRE_IMPORTACION);
+                    } catch (java.io.IOException | java.sql.SQLException ex) {
+                        throw new CopiaPreviaException(ex);
+                    }
                     return ImportadorCorreo.importar(
                             empleado, usuario, password, remitente);
 
@@ -1788,7 +1813,10 @@ public class VentanaPrincipal extends javax.swing.JFrame {
 
     private void mostrarErrorCorreo(Throwable causa) {
         String mensaje;
-        if (causa instanceof javax.mail.AuthenticationFailedException) {
+        if (causa instanceof CopiaPreviaException) {
+            mensaje = "No se pudo crear la copia de seguridad previa. No se ha importado nada.\n"
+                    + causa.getCause().getMessage();
+        } else if (causa instanceof javax.mail.AuthenticationFailedException) {
             // Contraseña incorrecta: la olvidamos para que se vuelva a pedir.
             ConfiguracionCorreo.olvidarPassword();
             mensaje = "Gmail ha rechazado las credenciales.\n"
@@ -2209,6 +2237,7 @@ public class VentanaPrincipal extends javax.swing.JFrame {
         btnTurno = new javax.swing.JButton();
         btnExportar = new javax.swing.JButton();
         btnAcercaDe = new javax.swing.JButton();
+        btnCopias = new javax.swing.JButton();
         jPaneldatos = new javax.swing.JPanel();
         btnTrabajador = new javax.swing.JButton();
         lblFichaTrabajador = new javax.swing.JLabel();
@@ -2338,6 +2367,11 @@ public class VentanaPrincipal extends javax.swing.JFrame {
         btnAcercaDe.setBorder(null);
         btnAcercaDe.addActionListener(this::btnAcercaDeActionPerformed);
 
+        btnCopias.setText("Copias");
+        btnCopias.setMaximumSize(new java.awt.Dimension(177, 23));
+        btnCopias.setMinimumSize(new java.awt.Dimension(177, 23));
+        btnCopias.addActionListener(this::btnCopiasActionPerformed);
+
         javax.swing.GroupLayout jPanelBotoneraLayout = new javax.swing.GroupLayout(jPanelBotonera);
         jPanelBotonera.setLayout(jPanelBotoneraLayout);
         jPanelBotoneraLayout.setHorizontalGroup(
@@ -2349,7 +2383,9 @@ public class VentanaPrincipal extends javax.swing.JFrame {
                 .addComponent(btnTurno, javax.swing.GroupLayout.PREFERRED_SIZE, 125, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addGap(18, 18, 18)
                 .addComponent(btnExportar, javax.swing.GroupLayout.PREFERRED_SIZE, 125, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, 369, Short.MAX_VALUE)
+                .addGap(18, 18, 18)
+                .addComponent(btnCopias, javax.swing.GroupLayout.PREFERRED_SIZE, 125, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                 .addComponent(btnConfiguracion, javax.swing.GroupLayout.PREFERRED_SIZE, 150, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addGap(18, 18, 18)
                 .addComponent(btnAcercaDe, javax.swing.GroupLayout.PREFERRED_SIZE, 29, javax.swing.GroupLayout.PREFERRED_SIZE)
@@ -2366,9 +2402,10 @@ public class VentanaPrincipal extends javax.swing.JFrame {
                             .addComponent(btnImportar, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                             .addComponent(btnTurno, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                             .addComponent(btnExportar, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(btnConfiguracion, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                            .addComponent(btnConfiguracion, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(btnCopias, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
                         .addGap(0, 0, Short.MAX_VALUE)))
-                .addContainerGap())
+                .addGap(4, 4, 4))
         );
 
         jPaneldatos.setBorder(javax.swing.BorderFactory.createTitledBorder("Datos del trabajador"));
@@ -2804,7 +2841,7 @@ public class VentanaPrincipal extends javax.swing.JFrame {
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(jPanelBotonera, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(jScrollPane1Tabla, javax.swing.GroupLayout.DEFAULT_SIZE, 262, Short.MAX_VALUE))
+                .addComponent(jScrollPane1Tabla, javax.swing.GroupLayout.DEFAULT_SIZE, 264, Short.MAX_VALUE))
         );
 
         pack();
@@ -3020,6 +3057,10 @@ public class VentanaPrincipal extends javax.swing.JFrame {
         sincronizarConGoogleCalendar();
     }//GEN-LAST:event_mnuSincronizarGoogleActionPerformed
 
+    private void btnCopiasActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCopiasActionPerformed
+        new DialogoCopias(this, servicioCopias).setVisible(true);
+    }//GEN-LAST:event_btnCopiasActionPerformed
+
     /**
      * @param args the command line arguments
      */
@@ -3060,6 +3101,7 @@ public class VentanaPrincipal extends javax.swing.JFrame {
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnAcercaDe;
     private javax.swing.JButton btnConfiguracion;
+    private javax.swing.JButton btnCopias;
     private javax.swing.JButton btnExportar;
     private javax.swing.JButton btnImportar;
     private javax.swing.JButton btnInfoComplementariasNomina;

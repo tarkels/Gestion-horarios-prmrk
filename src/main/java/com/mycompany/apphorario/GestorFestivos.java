@@ -4,11 +4,6 @@
  */
 package com.mycompany.apphorario;
 
-/**
- *
- * @author pablo
- */
-
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileReader;
@@ -17,6 +12,10 @@ import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * Calendario local. Comparte el bloqueo de clase con la restauración de copias.
+ * @author pablo
+ */
 public class GestorFestivos {
 
     // Añadimos 'static' para que pertenezcan a la clase a nivel global
@@ -33,7 +32,7 @@ public class GestorFestivos {
      * Lee el archivo de texto línea por línea y guarda las fechas en memoria.
      * Ahora es un método estático.
      */
-    public static void cargarFestivos() {
+    public static synchronized void cargarFestivos() {
         festivos.clear();
         
         if (!archivoFestivos.exists()) {
@@ -71,21 +70,21 @@ public class GestorFestivos {
     /**
      * Comprueba rápidamente si una fecha concreta está en nuestra lista de festivos.
      */
-    public static boolean esFestivo(LocalDate fecha) {
+    public static synchronized boolean esFestivo(LocalDate fecha) {
         return festivos.containsKey(fecha);
     }
 
     /**
      * Devuelve el nombre del festivo (ej: "Día del Trabajador") o null si no lo es.
      */
-    public static String getNombreFestivo(LocalDate fecha) {
+    public static synchronized String getNombreFestivo(LocalDate fecha) {
         return festivos.get(fecha);
     }
     
     /**
      * Escribe la lista de festivos (fecha y nombre) desde la interfaz gráfica al archivo de texto.
      */
-    public static void guardarFestivos(Map<LocalDate, String> nuevosFestivos) {
+    public static synchronized void guardarFestivos(Map<LocalDate, String> nuevosFestivos) {
         festivos = new HashMap<>(nuevosFestivos); // Actualizamos la memoria
         
         try (java.io.PrintWriter pw = new java.io.PrintWriter(new java.io.FileWriter(archivoFestivos))) {
@@ -108,8 +107,16 @@ public class GestorFestivos {
     /**
      * Método auxiliar para devolver todos los festivos cargados en memoria.
      */
-    public static Map<LocalDate, String> getTodosLosFestivos() {
-        return festivos;
+    public static synchronized Map<LocalDate, String> getTodosLosFestivos() {
+        return new HashMap<>(festivos);
+    }
+
+    /** No mezclar una restauración de ensayo con el calendario de la aplicación. */
+    static synchronized void recargarSiCorresponde(java.nio.file.Path ruta) {
+        if (archivoFestivos.toPath().toAbsolutePath().normalize()
+                .equals(ruta.toAbsolutePath().normalize())) {
+            cargarFestivos();
+        }
     }
     
     

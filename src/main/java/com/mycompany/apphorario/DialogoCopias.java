@@ -1,43 +1,61 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JDialog.java to edit this template
- */
 package com.mycompany.apphorario;
-
-/**
- *
- * @author pablo
- */
 
 import com.mycompany.apphorario.ServicioCopiasSeguridad.InformacionCopia;
 import com.mycompany.apphorario.ServicioCopiasSeguridad.InventarioCopias;
+import java.awt.Cursor;
+import java.awt.Frame;
+import java.nio.file.Path;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
+import javax.swing.JFileChooser;
 import javax.swing.JOptionPane;
 import javax.swing.SwingWorker;
+import javax.swing.WindowConstants;
+import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.table.DefaultTableModel;
 
+/**
+ * Diálogo modal para gestionar las copias de seguridad de la aplicación: listar
+ * copias válidas, crear copias manuales, validar integridad, restaurar y
+ * limpiar copias antiguas.
+ */
 public class DialogoCopias extends javax.swing.JDialog {
-    
-    private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(DialogoCopias.class.getName());
 
-    /**
-     * Creates new form DialogoCopias
-     */
-    public DialogoCopias(java.awt.Frame parent, boolean modal) {
-        super(parent, modal);
-        initComponents();
-    }
+    private static final DateTimeFormatter FORMATO
+            = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+    private static final DateTimeFormatter FORMATO_NOMBRE
+            = DateTimeFormatter.ofPattern("uuuu-MM-dd_HH-mm-ss");
+    private static final Locale LOCALE_ES = Locale.forLanguageTag("es-ES");
 
     private ServicioCopiasSeguridad servicio;
     private VentanaPrincipal principal;
     private List<InformacionCopia> copias = List.of();
 
-    private static final java.time.format.DateTimeFormatter FORMATO
-            = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+    /**
+     * Crea el diálogo vacío (usado por el diseñador de NetBeans).
+     *
+     * @param parent ventana padre.
+     * @param modal {@code true} si el diálogo es modal.
+     */
+    public DialogoCopias(Frame parent, boolean modal) {
+        super(parent, modal);
+        initComponents();
+    }
 
+    /**
+     * Crea el diálogo de copias vinculado a la ventana principal y al servicio
+     * de copias, cargando el inventario inicial en segundo plano.
+     *
+     * @param principal ventana principal que se refrescará tras una
+     * restauración.
+     * @param servicio servicio encargado de las operaciones de copia y
+     * restauración.
+     */
     public DialogoCopias(VentanaPrincipal principal, ServicioCopiasSeguridad servicio) {
         this(principal, true);
         this.principal = principal;
@@ -46,10 +64,6 @@ public class DialogoCopias extends javax.swing.JDialog {
         recargar();
     }
 
-    /**
-     * Ejecuta la tarea fuera del hilo de Swing y vuelve a él para mostrar el
-     * resultado.
-     */
     private <T> void ejecutar(String mensaje, Callable<T> tarea, Consumer<T> alTerminar) {
         establecerOcupado(true, mensaje);
         new SwingWorker<T, Void>() {
@@ -67,18 +81,16 @@ public class DialogoCopias extends javax.swing.JDialog {
                     Thread.currentThread().interrupt();
                 } catch (ExecutionException ex) {
                     Throwable causa = ex.getCause();
-                    String texto = causa.getMessage() != null
-                            ? causa.getMessage() : causa.getClass().getSimpleName();
-                    JOptionPane.showMessageDialog(DialogoCopias.this, texto,
-                            "Error en la copia", JOptionPane.ERROR_MESSAGE);
+                    String texto = (causa.getMessage() != null)
+                            ? causa.getMessage()
+                            : causa.getClass().getSimpleName();
+                    JOptionPane.showMessageDialog(
+                            DialogoCopias.this, texto, "Error en la copia", JOptionPane.ERROR_MESSAGE);
                 }
             }
         }.execute();
     }
 
-    /**
-     * Bloquea los botones y el cierre mientras hay una operación en curso.
-     */
     private void establecerOcupado(boolean ocupado, String mensaje) {
         btnCrear.setEnabled(!ocupado);
         btnRestaurar.setEnabled(!ocupado);
@@ -86,16 +98,13 @@ public class DialogoCopias extends javax.swing.JDialog {
         btnLimpiar.setEnabled(!ocupado);
         btnCerrar.setEnabled(!ocupado);
         setDefaultCloseOperation(ocupado
-                ? javax.swing.WindowConstants.DO_NOTHING_ON_CLOSE
-                : javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
+                ? WindowConstants.DO_NOTHING_ON_CLOSE
+                : WindowConstants.DISPOSE_ON_CLOSE);
         lblEstado.setText(mensaje);
-        setCursor(java.awt.Cursor.getPredefinedCursor(
-                ocupado ? java.awt.Cursor.WAIT_CURSOR : java.awt.Cursor.DEFAULT_CURSOR));
+        setCursor(Cursor.getPredefinedCursor(
+                ocupado ? Cursor.WAIT_CURSOR : Cursor.DEFAULT_CURSOR));
     }
 
-    /**
-     * Vuelve a leer la carpeta de copias y rellena la tabla.
-     */
     private void recargar() {
         ejecutar("Revisando copias…", servicio::revisarCopias, (InventarioCopias inventario) -> {
             copias = inventario.validas();
@@ -105,7 +114,7 @@ public class DialogoCopias extends javax.swing.JDialog {
                 modelo.addRow(new Object[]{
                     c.fechaCreacion().format(FORMATO),
                     c.tipo(),
-                    String.format(new java.util.Locale("es", "ES"), "%.1f KB", c.tamanoBytes() / 1024.0),
+                    String.format(LOCALE_ES, "%.1f KB", c.tamanoBytes() / 1024.0),
                     c.versionAplicacion(),
                     c.incluyeFestivos() ? "Sí" : "No"
                 });
@@ -117,9 +126,6 @@ public class DialogoCopias extends javax.swing.JDialog {
         });
     }
 
-    /**
-     * Devuelve la copia elegida en la tabla, o null si no hay selección.
-     */
     private InformacionCopia seleccionada() {
         int fila = tablaCopias.getSelectedRow();
         if (fila >= 0) {
@@ -134,21 +140,20 @@ public class DialogoCopias extends javax.swing.JDialog {
     }
 
     private void crearManual() {
-        javax.swing.JFileChooser fc = new javax.swing.JFileChooser();
+        JFileChooser fc = new JFileChooser();
         fc.setDialogTitle("Guardar copia de seguridad");
-        fc.setFileFilter(new javax.swing.filechooser.FileNameExtensionFilter("Copia ZIP (*.zip)", "zip"));
-        java.nio.file.Path carpeta = servicio.getDirectorioCopias();
-        String nombre = "horarios_MANUAL_" + java.time.LocalDateTime.now()
-                .format(java.time.format.DateTimeFormatter.ofPattern("uuuu-MM-dd_HH-mm-ss")) + ".zip";
+        fc.setFileFilter(new FileNameExtensionFilter("Copia ZIP (*.zip)", "zip"));
+        Path carpeta = servicio.getDirectorioCopias();
+        String nombre = "horarios_MANUAL_" + LocalDateTime.now().format(FORMATO_NOMBRE) + ".zip";
         fc.setSelectedFile(carpeta.resolve(nombre).toFile());
-        if (fc.showSaveDialog(this) != javax.swing.JFileChooser.APPROVE_OPTION) {
+        if (fc.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
             return;
         }
-        java.nio.file.Path elegido = fc.getSelectedFile().toPath();
-        if (!elegido.getFileName().toString().toLowerCase(java.util.Locale.ROOT).endsWith(".zip")) {
+        Path elegido = fc.getSelectedFile().toPath();
+        if (!elegido.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".zip")) {
             elegido = elegido.resolveSibling(elegido.getFileName() + ".zip");
         }
-        final java.nio.file.Path destino = elegido;
+        final Path destino = elegido;
         ejecutar("Creando copia…",
                 () -> servicio.crearCopia(destino, ServicioCopiasSeguridad.TipoCopia.MANUAL),
                 ruta -> {

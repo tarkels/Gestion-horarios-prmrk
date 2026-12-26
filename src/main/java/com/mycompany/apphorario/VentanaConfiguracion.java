@@ -1,60 +1,82 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JDialog.java to edit this template
- */
 package com.mycompany.apphorario;
 
+import java.awt.BorderLayout;
+import java.awt.FlowLayout;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutionException;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+import java.util.prefs.BackingStoreException;
+import javax.mail.AuthenticationFailedException;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.SwingWorker;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
+import javax.swing.table.DefaultTableModel;
 
 /**
- *
- * @author pablo
+ * Diálogo modal de configuración de la aplicación. Agrupa en pestañas la
+ * apariencia visual, el calendario de festivos, la integración con Google
+ * Calendar y los ajustes de importación por correo IMAP.
  */
 public class VentanaConfiguracion extends javax.swing.JDialog {
-    
-    private VentanaPrincipal ventanaPrincipal;
-    private javax.swing.table.DefaultTableModel modeloFestivos;
-    private javax.swing.JTable tablaFestivos;
-    private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(VentanaConfiguracion.class.getName());
+
+    private static final Logger logger = Logger.getLogger(VentanaConfiguracion.class.getName());
+
+    private final VentanaPrincipal ventanaPrincipal;
+    private DefaultTableModel modeloFestivos;
+    private JTable tablaFestivos;
 
     /**
-     * Creates new form VentanaConfiguracion
+     * Crea e inicializa la ventana de configuración cargando los festivos y los
+     * ajustes de correo actuales.
+     *
+     * @param parent ventana principal sobre la que se aplican los cambios
+     * visuales y de resumen.
+     * @param modal {@code true} si el diálogo bloquea la ventana padre.
      */
     public VentanaConfiguracion(VentanaPrincipal parent, boolean modal) {
         super(parent, modal);
-        this.ventanaPrincipal = parent; // Guardamos la referencia
+        this.ventanaPrincipal = parent;
         initComponents();
-        
-        setLocationRelativeTo(parent); // Centrar respecto a la principal
-        
+        setLocationRelativeTo(parent);
         configurarPanelFestivos();
         cargarDatosActuales();
         cargarConfiguracionCorreo();
         configurarCambioCuentaCorreo();
-        
     }
 
+    // -------------------------------------------------------------------------
+    // Pestaña: Festivos
+    // -------------------------------------------------------------------------
     private void configurarPanelFestivos() {
-        // Configuramos el layout del panel que ya creaste en el editor visual
-        JpanelFestivos.setLayout(new java.awt.BorderLayout(10, 10));
-        JpanelFestivos.setBorder(javax.swing.BorderFactory.createEmptyBorder(15, 15, 15, 15));
-        
-        // Creamos el modelo y la tabla por código
+        JpanelFestivos.setLayout(new BorderLayout(10, 10));
+        JpanelFestivos.setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
+
         String[] columnas = {"Fecha (YYYY-MM-DD)", "Nombre del Festivo"};
-        modeloFestivos = new javax.swing.table.DefaultTableModel(columnas, 0) {
+        modeloFestivos = new DefaultTableModel(columnas, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
-                return true; // Permitimos editar las celdas directamente
+                return true;
             }
         };
-        tablaFestivos = new javax.swing.JTable(modeloFestivos);
-        
-        // Creamos los botones
-        javax.swing.JPanel panelBotones = new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT));
-        javax.swing.JButton btnAnadir = new javax.swing.JButton("Añadir Día");
-        javax.swing.JButton btnEliminar = new javax.swing.JButton("Eliminar Día");
-        
+        tablaFestivos = new JTable(modeloFestivos);
+
+        JPanel panelBotones = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JButton btnAnadir = new JButton("Añadir Día");
+        JButton btnEliminar = new JButton("Eliminar Día");
+
         btnAnadir.addActionListener(e -> modeloFestivos.addRow(new Object[]{"", ""}));
         btnEliminar.addActionListener(e -> {
             int filaSel = tablaFestivos.getSelectedRow();
@@ -62,243 +84,181 @@ public class VentanaConfiguracion extends javax.swing.JDialog {
                 modeloFestivos.removeRow(filaSel);
             }
         });
-        
+
         panelBotones.add(btnAnadir);
         panelBotones.add(btnEliminar);
-        
-        // Añadimos todo a tu JpanelFestivos
-        JpanelFestivos.add(new javax.swing.JLabel("Gestiona los festivos del año (El formato de fecha debe ser YYYY-MM-DD):"), java.awt.BorderLayout.NORTH);
-        JpanelFestivos.add(new javax.swing.JScrollPane(tablaFestivos), java.awt.BorderLayout.CENTER);
-        JpanelFestivos.add(panelBotones, java.awt.BorderLayout.SOUTH);
+
+        JpanelFestivos.add(
+                new JLabel("Gestiona los festivos del año (El formato de fecha debe ser YYYY-MM-DD):"),
+                BorderLayout.NORTH);
+        JpanelFestivos.add(new JScrollPane(tablaFestivos), BorderLayout.CENTER);
+        JpanelFestivos.add(panelBotones, BorderLayout.SOUTH);
     }
 
     private void cargarDatosActuales() {
-        java.util.Map<java.time.LocalDate, String> festivosActuales = GestorFestivos.getTodosLosFestivos();
-        if (festivosActuales != null) {
-            // 1. Extraer las fechas en una lista y ordenarlas de menor a mayor
-            java.util.List<java.time.LocalDate> fechasOrdenadas = new java.util.ArrayList<>(festivosActuales.keySet());
-            java.util.Collections.sort(fechasOrdenadas);
-            
-            // 2. Recorrer la lista ya ordenada y añadir las filas a la tabla
-            for (java.time.LocalDate fecha : fechasOrdenadas) {
-                modeloFestivos.addRow(new Object[]{fecha.toString(), festivosActuales.get(fecha)});
-            }
+        Map<LocalDate, String> festivosActuales = GestorFestivos.getTodosLosFestivos();
+        if (festivosActuales == null) {
+            return;
+        }
+        List<LocalDate> fechasOrdenadas = new ArrayList<>(festivosActuales.keySet());
+        Collections.sort(fechasOrdenadas);
+        for (LocalDate fecha : fechasOrdenadas) {
+            modeloFestivos.addRow(new Object[]{fecha.toString(), festivosActuales.get(fecha)});
         }
     }
-    
-    private void cargarConfiguracionCorreo() {
 
+    // -------------------------------------------------------------------------
+    // Pestaña: Correo IMAP
+    // -------------------------------------------------------------------------
+    private void cargarConfiguracionCorreo() {
         String usuario = ConfiguracionCorreo.getUsuario();
 
         txtCuentadeCorreoVal.setText(usuario);
-        txtRemitenteVal.setText(
-                ConfiguracionCorreo.getRemitente());
-
-        txtServidorVal.setText(
-                ConfiguracionCorreo.getHost());
-
-        txtPuertoVal.setText(
-                Integer.toString(
-                        ConfiguracionCorreo.getPuerto()));
-
+        txtRemitenteVal.setText(ConfiguracionCorreo.getRemitente());
+        txtServidorVal.setText(ConfiguracionCorreo.getHost());
+        txtPuertoVal.setText(Integer.toString(ConfiguracionCorreo.getPuerto()));
         txtServidorVal.setEditable(false);
         txtPuertoVal.setEditable(false);
-
         txtContrasenhaVal.setText("");
         txtContrasenhaVal.setToolTipText(
                 "Déjala vacía para utilizar la contraseña existente. "
                 + "Escribe una nueva para sustituirla al guardar.");
 
-        boolean disponible
-                = AlmacenCredencialesCorreo.disponible();
-
+        boolean disponible = AlmacenCredencialesCorreo.disponible();
         chkRecordarPasswordCorreo.setEnabled(disponible);
         chkRecordarPasswordCorreo.setSelected(false);
-
         chkRecordarPasswordCorreo.setToolTipText(
                 "Al desmarcar y guardar se elimina la copia de Windows, "
                 + "pero se conserva la contraseña durante esta sesión.");
 
         char[] guardada = new char[0];
-
         try {
             if (disponible && !usuario.isBlank()) {
-                guardada
-                        = AlmacenCredencialesCorreo.recuperar(usuario);
-
-                chkRecordarPasswordCorreo.setSelected(
-                        guardada.length > 0);
+                guardada = AlmacenCredencialesCorreo.recuperar(usuario);
+                chkRecordarPasswordCorreo.setSelected(guardada.length > 0);
             }
-
         } catch (RuntimeException ex) {
-            logger.log(
-                    java.util.logging.Level.WARNING,
-                    "No se pudo consultar la credencial de correo",
-                    ex);
-
-            javax.swing.JOptionPane.showMessageDialog(
+            logger.log(Level.WARNING, "No se pudo consultar la credencial de correo", ex);
+            JOptionPane.showMessageDialog(
                     this,
                     "No se pudo consultar la contraseña de Windows.\n"
-                    + "No se ha eliminado ninguna credencial.\n\n"
-                    + ex.getMessage(),
+                    + "No se ha eliminado ninguna credencial.\n\n" + ex.getMessage(),
                     "Credenciales de correo",
-                    javax.swing.JOptionPane.WARNING_MESSAGE);
-
+                    JOptionPane.WARNING_MESSAGE);
         } finally {
-            java.util.Arrays.fill(guardada, '\0');
+            Arrays.fill(guardada, '\0');
         }
     }
-    
-    
-    private char[] leerPasswordCorreo() {
-        char[] original = txtContrasenhaVal.getPassword();
 
-        try {
-            char[] temporal = new char[original.length];
-            int cantidad = 0;
-
-            for (char caracter : original) {
-                if (!Character.isWhitespace(caracter)) {
-                    temporal[cantidad++] = caracter;
-                }
-            }
-
-            try {
-                return java.util.Arrays.copyOf(temporal, cantidad);
-            } finally {
-                java.util.Arrays.fill(temporal, '\0');
-            }
-
-        } finally {
-            java.util.Arrays.fill(original, '\0');
-        }
-    }
-    
-    private char[] obtenerPasswordCorreoFormulario(String usuario) {
-
-        char[] escrita = leerPasswordCorreo();
-
-        if (escrita.length > 0) {
-            return escrita;
-        }
-
-        java.util.Arrays.fill(escrita, '\0');
-
-        if (usuario.isBlank()) {
-            return new char[0];
-        }
-
-        boolean mismaCuenta = usuario.equalsIgnoreCase(
-                ConfiguracionCorreo.getUsuario().trim());
-
-        if (mismaCuenta) {
-            char[] sesion
-                    = ConfiguracionCorreo.getPasswordSesion();
-
-            if (sesion.length > 0) {
-                return sesion;
-            }
-
-            java.util.Arrays.fill(sesion, '\0');
-        }
-
-        if (AlmacenCredencialesCorreo.disponible()) {
-            return AlmacenCredencialesCorreo.recuperar(usuario);
-        }
-
-        return new char[0];
-    }
-    
     private void configurarCambioCuentaCorreo() {
-
-        txtCuentadeCorreoVal.getDocument().addDocumentListener(
-                new javax.swing.event.DocumentListener() {
-
+        txtCuentadeCorreoVal.getDocument().addDocumentListener(new DocumentListener() {
             private void actualizar() {
                 txtContrasenhaVal.setText("");
                 chkRecordarPasswordCorreo.setSelected(false);
             }
 
             @Override
-            public void insertUpdate(
-                    javax.swing.event.DocumentEvent e) {
+            public void insertUpdate(DocumentEvent e) {
                 actualizar();
             }
 
             @Override
-            public void removeUpdate(
-                    javax.swing.event.DocumentEvent e) {
+            public void removeUpdate(DocumentEvent e) {
                 actualizar();
             }
 
             @Override
-            public void changedUpdate(
-                    javax.swing.event.DocumentEvent e) {
+            public void changedUpdate(DocumentEvent e) {
                 actualizar();
             }
         });
     }
 
-    
+    private char[] leerPasswordCorreo() {
+        char[] original = txtContrasenhaVal.getPassword();
+        try {
+            char[] temporal = new char[original.length];
+            int cantidad = 0;
+            for (char caracter : original) {
+                if (!Character.isWhitespace(caracter)) {
+                    temporal[cantidad++] = caracter;
+                }
+            }
+            try {
+                return Arrays.copyOf(temporal, cantidad);
+            } finally {
+                Arrays.fill(temporal, '\0');
+            }
+        } finally {
+            Arrays.fill(original, '\0');
+        }
+    }
+
+    private char[] obtenerPasswordCorreoFormulario(String usuario) {
+        char[] escrita = leerPasswordCorreo();
+        if (escrita.length > 0) {
+            return escrita;
+        }
+        Arrays.fill(escrita, '\0');
+
+        if (usuario.isBlank()) {
+            return new char[0];
+        }
+
+        boolean mismaCuenta = usuario.equalsIgnoreCase(ConfiguracionCorreo.getUsuario().trim());
+        if (mismaCuenta) {
+            char[] sesion = ConfiguracionCorreo.getPasswordSesion();
+            if (sesion.length > 0) {
+                return sesion;
+            }
+            Arrays.fill(sesion, '\0');
+        }
+
+        if (AlmacenCredencialesCorreo.disponible()) {
+            return AlmacenCredencialesCorreo.recuperar(usuario);
+        }
+        return new char[0];
+    }
+
     private void probarConexionCorreo() {
-        final String usuario
-                = txtCuentadeCorreoVal.getText().trim();
-
+        final String usuario = txtCuentadeCorreoVal.getText().trim();
         final char[] password;
-
         try {
             password = obtenerPasswordCorreoFormulario(usuario);
-
         } catch (RuntimeException ex) {
-            logger.log(
-                    java.util.logging.Level.WARNING,
-                    "No se pudo obtener la contraseña para la prueba",
-                    ex);
-
-            javax.swing.JOptionPane.showMessageDialog(
+            logger.log(Level.WARNING, "No se pudo obtener la contraseña para la prueba", ex);
+            JOptionPane.showMessageDialog(
                     this,
                     "No se pudo recuperar la contraseña guardada.\n"
-                    + "Puedes escribirla directamente en el campo.\n\n"
-                    + ex.getMessage(),
+                    + "Puedes escribirla directamente en el campo.\n\n" + ex.getMessage(),
                     "Credenciales de correo",
-                    javax.swing.JOptionPane.ERROR_MESSAGE);
-
+                    JOptionPane.ERROR_MESSAGE);
             return;
         }
 
         if (usuario.isEmpty() || password.length == 0) {
-            java.util.Arrays.fill(password, '\0');
-
-            javax.swing.JOptionPane.showMessageDialog(
+            Arrays.fill(password, '\0');
+            JOptionPane.showMessageDialog(
                     this,
                     "Introduce la cuenta de correo y una contraseña de aplicación,\n"
                     + "o utiliza una cuenta que ya tenga una contraseña disponible.",
                     "Faltan datos",
-                    javax.swing.JOptionPane.WARNING_MESSAGE
-            );
-
+                    JOptionPane.WARNING_MESSAGE);
             return;
         }
 
         btnProbarConexion.setEnabled(false);
         btnProbarConexion.setText("Conectando...");
 
-        new javax.swing.SwingWorker<Void, Void>() {
-
+        new SwingWorker<Void, Void>() {
             @Override
             protected Void doInBackground() throws Exception {
                 try {
                     GestorCorreoIMAP.probarConexion(
-                            usuario,
-                            password,
-                            ConfiguracionCorreo.getHost(),
-                            ConfiguracionCorreo.getPuerto()
-                    );
-
+                            usuario, password, ConfiguracionCorreo.getHost(), ConfiguracionCorreo.getPuerto());
                     return null;
-
                 } finally {
-                    java.util.Arrays.fill(password, '\0');
+                    Arrays.fill(password, '\0');
                 }
             }
 
@@ -306,188 +266,121 @@ public class VentanaConfiguracion extends javax.swing.JDialog {
             protected void done() {
                 btnProbarConexion.setEnabled(true);
                 btnProbarConexion.setText("Probar conexión");
-
-                // El usuario puede haber cerrado el diálogo durante la prueba.
                 if (!VentanaConfiguracion.this.isDisplayable()) {
                     return;
                 }
-
                 try {
                     get();
-
-                    javax.swing.JOptionPane.showMessageDialog(
+                    JOptionPane.showMessageDialog(
                             VentanaConfiguracion.this,
-                            "Conexión correcta con el buzón.\n"
-                            + "Pulsa Guardar para conservar los ajustes.",
+                            "Conexión correcta con el buzón. Pulsa Guardar para conservar los ajustes.",
                             "Conexión IMAP",
-                            javax.swing.JOptionPane.INFORMATION_MESSAGE
-                    );
-
+                            JOptionPane.INFORMATION_MESSAGE);
                 } catch (InterruptedException ex) {
                     Thread.currentThread().interrupt();
-
-                } catch (java.util.concurrent.ExecutionException ex) {
+                } catch (ExecutionException ex) {
                     Throwable causa = ex.getCause();
-
-                    String mensaje;
-
-                    if (causa instanceof javax.mail.AuthenticationFailedException) {
-                        mensaje = "El servidor ha rechazado las credenciales.\n"
-                                + "Comprueba la cuenta y la contraseña de aplicación.";
-                    } else {
-                        mensaje = "No se ha podido abrir el buzón por IMAP.\n"
-                                + "Comprueba la conexión y los ajustes de la cuenta.";
-                    }
-
-                    javax.swing.JOptionPane.showMessageDialog(
-                            VentanaConfiguracion.this,
-                            mensaje,
-                            "Error de conexión",
-                            javax.swing.JOptionPane.ERROR_MESSAGE
-                    );
+                    String mensaje = (causa instanceof AuthenticationFailedException)
+                            ? "El servidor ha rechazado las credenciales. Comprueba la cuenta y la contraseña de aplicación."
+                            : "No se ha podido abrir el buzón por IMAP. Comprueba la conexión y los ajustes de la cuenta.";
+                    JOptionPane.showMessageDialog(
+                            VentanaConfiguracion.this, mensaje, "Error de conexión", JOptionPane.ERROR_MESSAGE);
                 }
             }
         }.execute();
     }
-    
+
     private boolean validarConfiguracionCorreo() {
         String usuario = txtCuentadeCorreoVal.getText().trim();
         String remitente = txtRemitenteVal.getText().trim();
-
         char[] password = leerPasswordCorreo();
-
         try {
-            boolean sinConfigurar
-                    = usuario.isEmpty()
-                    && remitente.isEmpty()
-                    && password.length == 0;
-
-            if (sinConfigurar) {
+            if (usuario.isEmpty() && remitente.isEmpty() && password.length == 0) {
                 return true;
             }
-
             if (usuario.isEmpty() || remitente.isEmpty()) {
                 jTabbedPane1.setSelectedComponent(jPanelCorreo);
-
-                javax.swing.JOptionPane.showMessageDialog(
+                JOptionPane.showMessageDialog(
                         this,
                         "Para configurar el correo debes indicar:\n"
                         + "- La cuenta que recibe los mensajes.\n"
                         + "- El remitente de los cuadrantes.\n\n"
-                        + "También puedes dejar todos los campos vacíos "
-                        + "si no vas a utilizar esta función.",
+                        + "También puedes dejar todos los campos vacíos si no vas a utilizar esta función.",
                         "Configuración incompleta",
-                        javax.swing.JOptionPane.WARNING_MESSAGE
-                );
-
+                        JOptionPane.WARNING_MESSAGE);
                 return false;
             }
-
             return true;
-
         } finally {
-            java.util.Arrays.fill(password, '\0');
+            Arrays.fill(password, '\0');
         }
     }
-    
+
     private boolean guardarConfiguracionCorreo() {
-
-        String usuario
-                = txtCuentadeCorreoVal.getText().trim();
-
-        String remitente
-                = txtRemitenteVal.getText().trim();
-
+        String usuario = txtCuentadeCorreoVal.getText().trim();
+        String remitente = txtRemitenteVal.getText().trim();
         char[] password = new char[0];
 
         try {
             if (usuario.isBlank()) {
                 if (chkRecordarPasswordCorreo.isSelected()) {
-                    javax.swing.JOptionPane.showMessageDialog(
+                    JOptionPane.showMessageDialog(
                             this,
-                            "Indica una cuenta antes de recordar "
-                            + "su contraseña.",
+                            "Indica una cuenta antes de recordar su contraseña.",
                             "Faltan datos",
-                            javax.swing.JOptionPane.WARNING_MESSAGE);
-
+                            JOptionPane.WARNING_MESSAGE);
                     return false;
                 }
-
-                ConfiguracionCorreo.guardar(
-                        usuario, remitente, password);
-
+                ConfiguracionCorreo.guardar(usuario, remitente, password);
                 return true;
             }
 
-            password
-                    = obtenerPasswordCorreoFormulario(usuario);
-
-            boolean recordar
-                    = chkRecordarPasswordCorreo.isSelected();
+            password = obtenerPasswordCorreoFormulario(usuario);
+            boolean recordar = chkRecordarPasswordCorreo.isSelected();
 
             if (recordar && password.length == 0) {
-                javax.swing.JOptionPane.showMessageDialog(
+                JOptionPane.showMessageDialog(
                         this,
-                        "Introduce la contraseña para poder "
-                        + "recordarla en este equipo.",
+                        "Introduce la contraseña para poder recordarla en este equipo.",
                         "Falta la contraseña",
-                        javax.swing.JOptionPane.WARNING_MESSAGE);
-
+                        JOptionPane.WARNING_MESSAGE);
                 return false;
             }
 
             if (AlmacenCredencialesCorreo.disponible()) {
                 if (recordar) {
-                    AlmacenCredencialesCorreo.guardar(
-                            usuario, password);
+                    AlmacenCredencialesCorreo.guardar(usuario, password);
                 } else {
                     AlmacenCredencialesCorreo.eliminar(usuario);
                 }
-
             } else if (recordar) {
-                javax.swing.JOptionPane.showMessageDialog(
+                JOptionPane.showMessageDialog(
                         this,
-                        "El almacenamiento persistente "
-                        + "solo está disponible en Windows.",
+                        "El almacenamiento persistente solo está disponible en Windows.",
                         "Función no disponible",
-                        javax.swing.JOptionPane.WARNING_MESSAGE);
-
+                        JOptionPane.WARNING_MESSAGE);
                 return false;
             }
 
-            ConfiguracionCorreo.guardar(
-                    usuario, remitente, password);
-
+            ConfiguracionCorreo.guardar(usuario, remitente, password);
             txtContrasenhaVal.setText("");
-
             return true;
-
-        } catch (java.util.prefs.BackingStoreException
-                | RuntimeException ex) {
-
-            logger.log(
-                    java.util.logging.Level.WARNING,
-                    "No se completó el guardado del correo",
-                    ex);
-
-            javax.swing.JOptionPane.showMessageDialog(
+        } catch (BackingStoreException | RuntimeException ex) {
+            logger.log(Level.WARNING, "No se completó el guardado del correo", ex);
+            JOptionPane.showMessageDialog(
                     this,
                     "No se han podido completar los ajustes de correo.\n"
-                    + "La operación no es atómica: la credencial "
-                    + "de Windows podría haber cambiado.\n"
-                    + "Revisa los ajustes antes de reintentarlo.\n\n"
-                    + ex.getMessage(),
+                    + "La operación no es atómica: la credencial de Windows podría haber cambiado.\n"
+                    + "Revisa los ajustes antes de reintentarlo.\n\n" + ex.getMessage(),
                     "Error al guardar",
-                    javax.swing.JOptionPane.ERROR_MESSAGE);
-
+                    JOptionPane.ERROR_MESSAGE);
             return false;
-
         } finally {
-            java.util.Arrays.fill(password, '\0');
+            Arrays.fill(password, '\0');
         }
     }
-    
-    
+
+
     
     /**
      * This method is called from within the constructor to initialize the form.

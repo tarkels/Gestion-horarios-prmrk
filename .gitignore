@@ -8,6 +8,10 @@ target/
 .project
 .settings/
 
+/AppHorarios/
+/Rotas/
+/copias/
+
 # Archivos de la base de datos local (¡Muy importante no subir los turnos privados de la gente!)
 *.db
 *.sqlite

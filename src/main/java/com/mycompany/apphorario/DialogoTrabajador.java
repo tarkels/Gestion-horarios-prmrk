@@ -1,41 +1,57 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JDialog.java to edit this template
- */
 package com.mycompany.apphorario;
 
+import java.awt.Frame;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+import javax.swing.JOptionPane;
+
 /**
- *
- * @author pablo
+ * Diálogo modal para dar de alta o editar los datos personales y contractuales
+ * del trabajador (nombre, apellidos, jornada semanal y horas anuales).
  */
 public class DialogoTrabajador extends javax.swing.JDialog {
-    
-    private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(DialogoTrabajador.class.getName());
+
+    private static final Logger logger = Logger.getLogger(DialogoTrabajador.class.getName());
+
+    private int idEmpleado = 1;
+    private boolean guardado = false;
 
     /**
-     * Creates new form DialogoTrabajador
+     * Crea el diálogo vacío (usado por el diseñador de NetBeans).
+     *
+     * @param parent ventana padre.
+     * @param modal {@code true} si el diálogo es modal.
      */
-    public DialogoTrabajador(java.awt.Frame parent, boolean modal) {
+    public DialogoTrabajador(Frame parent, boolean modal) {
         super(parent, modal);
         initComponents();
     }
 
-    public DialogoTrabajador(
-            java.awt.Frame parent, Trabajador trabajador) {
-
+    /**
+     * Crea el diálogo precargado con los datos del trabajador actual, o en modo
+     * alta si {@code trabajador} es {@code null}.
+     *
+     * @param parent ventana padre.
+     * @param trabajador trabajador a editar, o {@code null} para configurar uno
+     * nuevo.
+     */
+    public DialogoTrabajador(Frame parent, Trabajador trabajador) {
         this(parent, true);
-
         getRootPane().setDefaultButton(btnGuardar);
-
         cargarTrabajador(trabajador);
-
         pack();
         setLocationRelativeTo(parent);
     }
 
-    //Inicializamos Id empleado
-    private int idEmpleado = 1;
-    private boolean guardado = false;
+    /**
+     * Indica si el usuario guardó los cambios antes de cerrar el diálogo.
+     *
+     * @return {@code true} si los datos se guardaron correctamente en la base
+     * de datos.
+     */
+    public boolean isGuardado() {
+        return guardado;
+    }
 
     private void cargarTrabajador(Trabajador trabajador) {
         if (trabajador == null) {
@@ -44,141 +60,84 @@ public class DialogoTrabajador extends javax.swing.JDialog {
         }
 
         setTitle("Editar trabajador");
-
         idEmpleado = trabajador.getId();
-
         txtNombre.setText(trabajador.getNombre());
         txtApellidos.setText(trabajador.getApellidos());
 
-        String jornada = String.valueOf(
-                trabajador.getJornadaSemanal()
-        );
-
+        String jornada = String.valueOf(trabajador.getJornadaSemanal());
         boolean encontrada = false;
-
         for (int i = 0; i < cmbJornadaSemanal.getItemCount(); i++) {
             if (jornada.equals(cmbJornadaSemanal.getItemAt(i))) {
                 encontrada = true;
                 break;
             }
         }
-
         if (!encontrada) {
             cmbJornadaSemanal.addItem(jornada);
         }
-
         cmbJornadaSemanal.setSelectedItem(jornada);
-
-        txtHorasAnuales.setText(
-                String.valueOf(trabajador.getHorasAnuales())
-        );
+        txtHorasAnuales.setText(String.valueOf(trabajador.getHorasAnuales()));
     }
 
-    public boolean isGuardado() {
-        return guardado;
-    }
-
-    
     private void guardarTrabajador() {
         String nombre = txtNombre.getText().trim();
         String apellidos = txtApellidos.getText().trim();
 
         if (nombre.isEmpty() || apellidos.isEmpty()) {
-            javax.swing.JOptionPane.showMessageDialog(
+            JOptionPane.showMessageDialog(
                     this,
                     "Introduce el nombre y los apellidos.",
                     "Datos incompletos",
-                    javax.swing.JOptionPane.WARNING_MESSAGE
-            );
+                    JOptionPane.WARNING_MESSAGE);
             return;
         }
 
-        Object jornadaSeleccionada
-                = cmbJornadaSemanal.getSelectedItem();
-
+        Object jornadaSeleccionada = cmbJornadaSemanal.getSelectedItem();
         if (jornadaSeleccionada == null) {
-            javax.swing.JOptionPane.showMessageDialog(
+            JOptionPane.showMessageDialog(
                     this,
                     "Selecciona la jornada semanal.",
                     "Datos incompletos",
-                    javax.swing.JOptionPane.WARNING_MESSAGE
-            );
+                    JOptionPane.WARNING_MESSAGE);
             return;
         }
 
         final double jornada;
         final double horasAnuales;
-
         try {
-            jornada = Double.parseDouble(
-                    jornadaSeleccionada.toString()
-                            .trim()
-                            .replace(',', '.')
-            );
-
-            horasAnuales = Double.parseDouble(
-                    txtHorasAnuales.getText()
-                            .trim()
-                            .replace(',', '.')
-            );
-
-            if (!Double.isFinite(jornada)
-                    || !Double.isFinite(horasAnuales)
-                    || jornada <= 0
-                    || horasAnuales <= 0) {
-
+            jornada = Double.parseDouble(jornadaSeleccionada.toString().trim().replace(',', '.'));
+            horasAnuales = Double.parseDouble(txtHorasAnuales.getText().trim().replace(',', '.'));
+            if (!Double.isFinite(jornada) || !Double.isFinite(horasAnuales)
+                    || jornada <= 0 || horasAnuales <= 0) {
                 throw new NumberFormatException();
             }
-
         } catch (NumberFormatException e) {
-            javax.swing.JOptionPane.showMessageDialog(
+            JOptionPane.showMessageDialog(
                     this,
-                    "La jornada y las horas anuales deben ser "
-                    + "números mayores que cero.\n"
-                    + "Puedes usar coma o punto decimal, "
-                    + "sin separadores de miles.",
+                    "La jornada y las horas anuales deben ser números mayores que cero.\n"
+                    + "Puedes usar coma o punto decimal, sin separadores de miles.",
                     "Valores no válidos",
-                    javax.swing.JOptionPane.WARNING_MESSAGE
-            );
+                    JOptionPane.WARNING_MESSAGE);
             return;
         }
 
-        Trabajador trabajador = new Trabajador(
-                idEmpleado,
-                nombre,
-                apellidos,
-                jornada,
-                horasAnuales
-        );
-
+        Trabajador trabajador = new Trabajador(idEmpleado, nombre, apellidos, jornada, horasAnuales);
         try {
             BaseDeDatos.guardarOActualizarEmpleado(trabajador);
-
             guardado = true;
             dispose();
-
         } catch (IllegalStateException e) {
-            javax.swing.JOptionPane.showMessageDialog(
+            JOptionPane.showMessageDialog(
                     this,
                     "No se han podido guardar los datos.\n"
-                    + "El formulario permanecerá abierto "
-                    + "para que puedas reintentarlo.",
+                    + "El formulario permanecerá abierto para que puedas reintentarlo.",
                     "Error de guardado",
-                    javax.swing.JOptionPane.ERROR_MESSAGE
-            );
-
-            java.util.logging.Logger
-                    .getLogger(DialogoTrabajador.class.getName())
-                    .log(
-                            java.util.logging.Level.SEVERE,
-                            "Error al guardar el trabajador",
-                            e
-                    );
+                    JOptionPane.ERROR_MESSAGE);
+            logger.log(Level.SEVERE, "Error al guardar el trabajador", e);
         }
     }
-    
-    
-    
+
+
     
     /**
      * This method is called from within the constructor to initialize the form.

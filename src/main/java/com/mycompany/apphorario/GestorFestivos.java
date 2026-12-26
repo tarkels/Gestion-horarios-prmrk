@@ -1,64 +1,60 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package com.mycompany.apphorario;
 
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileReader;
+import java.io.FileWriter;
 import java.io.IOException;
+import java.io.PrintWriter;
+import java.nio.file.Path;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
- * Calendario local. Comparte el bloqueo de clase con la restauración de copias.
- * @author pablo
+ * Gestiona el calendario local de días festivos persistido en {@code festivos.txt}.
+ *
+ * <p>Sus métodos son sincronizados sobre la clase para coordinarse de forma
+ * segura con la creación y restauración de copias de seguridad.</p>
  */
-public class GestorFestivos {
+public final class GestorFestivos {
 
-    // Añadimos 'static' para que pertenezcan a la clase a nivel global
+    private static final File ARCHIVO_FESTIVOS = new File("festivos.txt");
     private static Map<LocalDate, String> festivos = new HashMap<>();
-    
-    // Suponemos que el archivo se llamará "festivos.txt" y estará junto al ejecutable
-    private static File archivoFestivos = new File("festivos.txt");
 
-    // Constructor privado para evitar que alguien haga un 'new GestorFestivos()' por error
     private GestorFestivos() {
     }
 
     /**
-     * Lee el archivo de texto línea por línea y guarda las fechas en memoria.
-     * Ahora es un método estático.
+     * Lee el archivo {@code festivos.txt} línea por línea y carga en memoria
+     * las fechas válidas en formato {@code YYYY-MM-DD = Nombre del festivo}.
      */
     public static synchronized void cargarFestivos() {
         festivos.clear();
-        
-        if (!archivoFestivos.exists()) {
-            System.out.println("Aviso: No se encontró el archivo " + archivoFestivos.getName() + ". Por favor, créalo junto al ejecutable.");
+
+        if (!ARCHIVO_FESTIVOS.exists()) {
             return;
         }
 
-        try (BufferedReader br = new BufferedReader(new FileReader(archivoFestivos))) {
+        try (BufferedReader br = new BufferedReader(new FileReader(ARCHIVO_FESTIVOS))) {
             String linea;
             while ((linea = br.readLine()) != null) {
                 linea = linea.trim();
-                
-                // Ignorar comentarios (líneas que empiezan por #) y líneas vacías
                 if (linea.isEmpty() || linea.startsWith("#")) {
                     continue;
                 }
 
-                // Separar la fecha del nombre del festivo usando el '='
-                String[] partes = linea.split("=");
+                String[] partes = linea.split("=", 2);
                 if (partes.length == 2) {
                     try {
                         LocalDate fecha = LocalDate.parse(partes[0].trim());
-                        String nombreFestivo = partes[1].trim();
-                        festivos.put(fecha, nombreFestivo);
+                        festivos.put(fecha, partes[1].trim());
                     } catch (Exception e) {
-                        System.err.println("Error de formato en la fecha: " + partes[0] + ". Debe ser AÑO-MES-DIA.");
+                        System.err.println("Error de formato en la fecha: " + partes[0]
+                                + ". Debe ser AÑO-MES-DIA.");
                     }
                 }
             }
@@ -68,56 +64,69 @@ public class GestorFestivos {
     }
 
     /**
-     * Comprueba rápidamente si una fecha concreta está en nuestra lista de festivos.
+     * Comprueba si una fecha concreta está registrada como festivo.
+     *
+     * @param fecha fecha a comprobar.
+     * @return {@code true} si la fecha figura en el calendario de festivos.
      */
     public static synchronized boolean esFestivo(LocalDate fecha) {
         return festivos.containsKey(fecha);
     }
 
     /**
-     * Devuelve el nombre del festivo (ej: "Día del Trabajador") o null si no lo es.
+     * Devuelve el nombre del festivo asociado a una fecha.
+     *
+     * @param fecha fecha a consultar.
+     * @return nombre del festivo, o {@code null} si la fecha no es festiva.
      */
     public static synchronized String getNombreFestivo(LocalDate fecha) {
         return festivos.get(fecha);
     }
-    
+
     /**
-     * Escribe la lista de festivos (fecha y nombre) desde la interfaz gráfica al archivo de texto.
+     * Sustituye los festivos en memoria y los escribe ordenados cronológicamente
+     * en el archivo {@code festivos.txt}.
+     *
+     * @param nuevosFestivos mapa con las fechas y nombres de festivos a guardar.
      */
     public static synchronized void guardarFestivos(Map<LocalDate, String> nuevosFestivos) {
-        festivos = new HashMap<>(nuevosFestivos); // Actualizamos la memoria
-        
-        try (java.io.PrintWriter pw = new java.io.PrintWriter(new java.io.FileWriter(archivoFestivos))) {
+        festivos = new HashMap<>(nuevosFestivos);
+
+        try (PrintWriter pw = new PrintWriter(new FileWriter(ARCHIVO_FESTIVOS))) {
             pw.println("# Archivo de Festivos");
             pw.println("# Formato: YYYY-MM-DD = Nombre del festivo");
-            pw.println("");
-            
-            // Ordenamos las fechas cronológicamente para que el archivo quede limpio
-            java.util.List<LocalDate> fechasOrdenadas = new java.util.ArrayList<>(festivos.keySet());
-            java.util.Collections.sort(fechasOrdenadas);
-            
+            pw.println();
+
+            List<LocalDate> fechasOrdenadas = new ArrayList<>(festivos.keySet());
+            Collections.sort(fechasOrdenadas);
+
             for (LocalDate fecha : fechasOrdenadas) {
-                pw.println(fecha.toString() + " = " + festivos.get(fecha));
+                pw.println(fecha + " = " + festivos.get(fecha));
             }
         } catch (IOException e) {
             System.err.println("Error al guardar el archivo de festivos: " + e.getMessage());
         }
     }
-    
+
     /**
-     * Método auxiliar para devolver todos los festivos cargados en memoria.
+     * Devuelve una copia del mapa de festivos actualmente cargados en memoria.
+     *
+     * @return copia del mapa de festivos.
      */
     public static synchronized Map<LocalDate, String> getTodosLosFestivos() {
         return new HashMap<>(festivos);
     }
 
-    /** No mezclar una restauración de ensayo con el calendario de la aplicación. */
-    static synchronized void recargarSiCorresponde(java.nio.file.Path ruta) {
-        if (archivoFestivos.toPath().toAbsolutePath().normalize()
+    /**
+     * Recarga el archivo de festivos únicamente si la ruta restaurada coincide
+     * con el archivo activo de la aplicación.
+     *
+     * @param ruta ruta del archivo de festivos modificado durante una restauración.
+     */
+    static synchronized void recargarSiCorresponde(Path ruta) {
+        if (ARCHIVO_FESTIVOS.toPath().toAbsolutePath().normalize()
                 .equals(ruta.toAbsolutePath().normalize())) {
             cargarFestivos();
         }
     }
-    
-    
 }

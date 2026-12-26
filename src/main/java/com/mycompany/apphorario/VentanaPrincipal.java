@@ -1,14 +1,5 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JFrame.java to edit this template
- */
 package com.mycompany.apphorario;
 
-import java.io.IOException;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
 import java.awt.Container;
 import java.awt.Dimension;
 import java.awt.GraphicsConfiguration;
@@ -19,12 +10,13 @@ import java.awt.Toolkit;
 import javax.swing.JScrollPane;
 
 
-
 /**
- * @author pablo
- * @version 1.3
- * 
- * Función principal del JFrame que contiene el programa
+ * Ventana principal de la aplicación de gestión de horarios.
+ *
+ * <p>Coordina la visualización de turnos filtrados por año y mes, los paneles
+ * de resumen de periodo, control anual y nómina, la edición manual de días, la
+ * importación desde PDF o correo IMAP, la exportación a calendario y el acceso
+ * a las copias de seguridad y configuración.</p>
  */
 public class VentanaPrincipal extends javax.swing.JFrame {
  
@@ -32,9 +24,12 @@ public class VentanaPrincipal extends javax.swing.JFrame {
 
     private static final java.time.format.DateTimeFormatter FORMATO_FECHA
             = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    
+    private static final java.util.Locale LOCALE_ES = java.util.Locale.forLanguageTag("es-ES");
 
     /**
-     * Creates new form VenanaPrincipal
+     * Inicializa la interfaz principal, la base de datos, los festivos, el
+     * renderizado de la tabla de turnos y los filtros de periodo.
      */
     public VentanaPrincipal() {
         initComponents();
@@ -229,7 +224,7 @@ public class VentanaPrincipal extends javax.swing.JFrame {
                 = new java.text.DecimalFormat(
                         "0.##",
                         java.text.DecimalFormatSymbols.getInstance(
-                                new java.util.Locale("es", "ES")
+                                LOCALE_ES
                         )
                 );
 
@@ -383,12 +378,14 @@ public class VentanaPrincipal extends javax.swing.JFrame {
         });
     }
 
-
-    //Código para poblar la tabla de turnos en la ventana principal
+    /**
+     * Consulta los turnos del trabajador para el año y mes seleccionados,
+     * actualiza la tabla principal y recalcula el resumen del periodo.
+     */
     public void cargarTurnosEnTabla() {
         javax.swing.table.DefaultTableModel modelo
                 = (javax.swing.table.DefaultTableModel) tablaTurnos.getModel();
-        
+
         limpiarResumenPeriodo();
 
         Trabajador empleado = BaseDeDatos.obtenerEmpleado();
@@ -758,7 +755,10 @@ public class VentanaPrincipal extends javax.swing.JFrame {
         lblAvisosControlAnual.setVisible(false);
     }
 
-    // Función para calcular las estadísticas resumen una vez está el año seleccionado
+    /**
+     * Recalcula y muestra los indicadores de control anual de jornada y los
+     * avisos de convenios para el año seleccionado.
+     */
     public void actualizarControlAnual() {
         limpiarControlAnual();
 
@@ -783,7 +783,7 @@ public class VentanaPrincipal extends javax.swing.JFrame {
                 );
 
         java.util.Locale idioma
-                = new java.util.Locale("es", "ES");
+                = LOCALE_ES;
 
         double horasContratadas = empleado.getHorasAnuales();
 
@@ -909,7 +909,10 @@ public class VentanaPrincipal extends javax.swing.JFrame {
         lblAvisosControlAnual.setVisible(true);
     }
 
-    
+    /**
+     * Actualiza de forma independiente los bloques de control anual y de horas
+     * complementarias de nómina.
+     */    
     public void actualizarPanelResumen() {
         try {
             actualizarControlAnual();
@@ -962,11 +965,11 @@ public class VentanaPrincipal extends javax.swing.JFrame {
         String nombreMes = java.time.Month.of(mes)
                 .getDisplayName(
                         java.time.format.TextStyle.FULL,
-                        new java.util.Locale("es", "ES")
+                        LOCALE_ES
                 );
 
         nombreMes = nombreMes.substring(0, 1)
-                .toUpperCase(new java.util.Locale("es", "ES"))
+                .toUpperCase(LOCALE_ES)
                 + nombreMes.substring(1);
 
         return nombreMes + " de " + anio;
@@ -977,7 +980,7 @@ public class VentanaPrincipal extends javax.swing.JFrame {
             BaseDeDatos.ResumenPeriodo resumen) {
 
         java.util.Locale idioma
-                = new java.util.Locale("es", "ES");
+                = LOCALE_ES;
 
         lblPeriodoSeleccionadoVal.setText(
                 obtenerTextoPeriodoCompleto()
@@ -1372,7 +1375,7 @@ public class VentanaPrincipal extends javax.swing.JFrame {
 
             javax.swing.JOptionPane.showMessageDialog(this,
                     "Horario actualizado.\nSe han contabilizado "
-                    + String.format(new java.util.Locale("es", "ES"), "%.2f", complementarias) + " h complementarias.",
+                    + String.format(LOCALE_ES, "%.2f", complementarias) + " h complementarias.",
                     "Actualización correcta", javax.swing.JOptionPane.INFORMATION_MESSAGE);
 
         } catch (java.time.format.DateTimeParseException ex) {
@@ -1421,7 +1424,7 @@ public class VentanaPrincipal extends javax.swing.JFrame {
 
         lblComplNominaVal.setText(
                 String.format(
-                        new java.util.Locale("es", "ES"),
+                        LOCALE_ES,
                         "%.2f h",
                         resumen.horasComplementarias
                 )
@@ -1487,7 +1490,10 @@ public class VentanaPrincipal extends javax.swing.JFrame {
         }
     }
 
-
+    /**
+     * Recarga los datos del trabajador, los años disponibles en el filtro, la
+     * tabla de turnos y los paneles de resumen tras restaurar una copia de seguridad.
+     */
     public void refrescarTrasRestaurar() {
         cargarDatosEmpleado();
         cargarAniosEnFiltro();

@@ -1,20 +1,18 @@
 package com.mycompany.apphorario;
 
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JDialog.java to edit this template
- */
-
 /**
- *
- * @author pablo
+ * Diálogo modal informativo con la versión y autoría de la aplicación.
  */
 public class DialogoAcercaDe extends javax.swing.JDialog {
-    
-    private static final java.util.logging.Logger logger = java.util.logging.Logger.getLogger(DialogoAcercaDe.class.getName());
+
+    private static final java.util.logging.Logger logger
+            = java.util.logging.Logger.getLogger(DialogoAcercaDe.class.getName());
 
     /**
-     * Creates new form DialogoAcercaDe
+     * Crea el diálogo "Acerca de".
+     *
+     * @param parent ventana padre del diálogo.
+     * @param modal {@code true} si el diálogo bloquea la ventana padre.
      */
     public DialogoAcercaDe(java.awt.Frame parent, boolean modal) {
         super(parent, modal);
